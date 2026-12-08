@@ -850,7 +850,7 @@ export function Toolbar(p: ToolbarProps) {
     <>
       <IconButton
         icon={Check}
-        label="Finish shape"
+        label="Done"
         disabled={!p.canFinish}
         onClick={p.onFinish}
       />
@@ -937,7 +937,17 @@ export function Toolbar(p: ToolbarProps) {
             <PopoverButton
               label="Drawing tools"
               trigger={
-                p.stamp ? <ActiveStampIcon stamp={p.stamp} /> : <ToolIcon />
+                p.stamp ? (
+                  <ActiveStampIcon stamp={p.stamp} />
+                ) : (
+                  <ToolIcon
+                    className={
+                      isDrawingTool(p.tool)
+                        ? undefined
+                        : "text-muted-foreground"
+                    }
+                  />
+                )
               }
             >
               {(close) => (
