@@ -1,5 +1,6 @@
 import React from "react";
 
+import { AnatomyAnnotationTemplate } from "./anatomy-annotation";
 import { DentalChartTemplate } from "./dental-chart";
 import { DiagnosisTemplate } from "./diagnosis";
 import { MedicationRequestTemplate } from "./medication-request";
@@ -38,6 +39,14 @@ export const TEMPLATES: TemplateDef[] = [
       "An editable list of a patient's diagnoses for one encounter, aligned with FHIR Condition. A keyboard-first Data Table on desktop; a searchable list, full-height card and bottom drawers on mobile.",
     source: "src/components/templates/diagnosis.tsx",
     component: DiagnosisTemplate,
+  },
+  {
+    id: "template-anatomy-annotation",
+    title: "Anatomy Annotation",
+    description:
+      "Draw findings on an anatomy outline: fundus, cornea, lens, optic disc, head and spine views. Freehand, shapes, callouts, clinical stamps, numbered markers and a mark list; the drawing is stored as JSON in normalized coordinates.",
+    source: "src/components/templates/anatomy-annotation.tsx",
+    component: AnatomyAnnotationTemplate,
   },
 ];
 
