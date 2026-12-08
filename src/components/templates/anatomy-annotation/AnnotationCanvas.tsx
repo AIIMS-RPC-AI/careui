@@ -442,7 +442,7 @@ export function AnnotationCanvas({
               title={`Show all ${shown.length} views`}
               aria-label={`Show all ${shown.length} views`}
             >
-              {shown.length}
+              N
             </ToggleGroupItem>
           </ToggleGroup>
         }
