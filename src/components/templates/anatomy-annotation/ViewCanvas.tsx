@@ -2,6 +2,7 @@ import {
   useEffect,
   useId,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   type KeyboardEvent,
@@ -27,7 +28,7 @@ import {
   type Point,
   type UiTool,
 } from "./model";
-import { loadOutlineUri } from "./svgLoader";
+import { loadOutlineUri, svgUri } from "./svgLoader";
 import type { AnatomyView } from "./templates";
 
 /** Gutter beside the image, as a fraction of the image width, that holds the number markers. */
@@ -35,6 +36,8 @@ const GUTTER = 0.09;
 
 interface Props {
   view: AnatomyView;
+  /** Read mode: the outline markup saved with the answer, drawn instead of the bundled file. */
+  savedSvg?: string;
   layers: readonly Layer[];
   /** Heading above the canvas (multi-up layouts); null when tabs already name the view. */
   caption: string | null;
@@ -187,7 +190,13 @@ export function ViewCanvas(p: Props) {
     null
   );
 
+  // A saved outline is drawn as stored; otherwise the bundled file is loaded.
+  const savedUri = useMemo(
+    () => (p.savedSvg ? svgUri(p.savedSvg) : null),
+    [p.savedSvg]
+  );
   useEffect(() => {
+    if (p.savedSvg) return;
     let cancelled = false;
     void loadOutlineUri(view.asset).then((uri) => {
       if (!cancelled && uri) setOutline({ asset: view.asset, uri });
@@ -195,7 +204,7 @@ export function ViewCanvas(p: Props) {
     return () => {
       cancelled = true;
     };
-  }, [view.asset]);
+  }, [view.asset, p.savedSvg]);
 
   // Freehand strokes already lifted, waiting to be finished as ONE mark. Unlike the shape in
   // progress they survive a tool or canvas change (they are committed instead, see below).
@@ -598,8 +607,12 @@ export function ViewCanvas(p: Props) {
                 />
               )}
             </defs>
-            {outline?.asset === view.asset && (
-              <image href={outline.uri} width={width} height={height} />
+            {(savedUri || outline?.asset === view.asset) && (
+              <image
+                href={savedUri ?? outline?.uri}
+                width={width}
+                height={height}
+              />
             )}
             {halo && (
               <g opacity={0.55}>

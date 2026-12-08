@@ -5,10 +5,28 @@ const loaders = import.meta.glob<string>("./svg/**/*.svg", {
   import: "default",
 });
 
-/** The outline as a data URI: no asset URL to resolve inside a federated remote, and same-origin for PNG export. */
-export async function loadOutlineUri(asset: string): Promise<string | null> {
+const texts = new Map<string, string>();
+
+/** The outline's raw SVG markup, cached once loaded. */
+export async function loadOutlineText(asset: string): Promise<string | null> {
+  const cached = texts.get(asset);
+  if (cached) return cached;
   const load = loaders[`./svg/${asset}`];
-  return load
-    ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(await load())}`
-    : null;
+  if (!load) return null;
+  const text = await load();
+  texts.set(asset, text);
+  return text;
+}
+
+/** Markup of an outline already loaded (every shown view loads its own), for storing with the marks. */
+export const outlineText = (asset: string): string | undefined =>
+  texts.get(asset);
+
+/** SVG markup as a data URI: no asset URL to resolve inside a federated remote, and same-origin for PNG export. */
+export const svgUri = (svg: string): string =>
+  `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+
+export async function loadOutlineUri(asset: string): Promise<string | null> {
+  const text = await loadOutlineText(asset);
+  return text ? svgUri(text) : null;
 }

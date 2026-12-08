@@ -28,6 +28,6 @@ export const PHONE_TOOLS: readonly (Tool | "stamp")[] = [
   "callout",
 ];
 
-/** The phone bar has no select or pan: a drawing tool is always active. */
+/** The phone bar has no pan tool; "select" is the idle state after Done (taps only pick marks). */
 export const phoneTool = (tool: UiTool): UiTool =>
-  tool === "select" || tool === "pan" ? "freeform" : tool;
+  tool === "pan" ? "select" : tool;
