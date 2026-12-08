@@ -97,10 +97,6 @@ export interface ToolbarProps {
   onToggleMarkers: () => void;
   /** The active outline is an eye view: list the Retina stamps first. */
   eyeView: boolean;
-  /** Wide container: the toolbar is split in two, render it once per `part`. */
-  vertical: boolean;
-  /** With `vertical`: "top" is the view and history bar, "side" the annotation tools column. */
-  part?: "top" | "side";
   /** Narrow editor: one row with the tool list, colour, history and a "more tools" panel. */
   phone: boolean;
   /** Phone: keep the image fixed (no pinch zoom or two-finger pan) while drawing or moving. */
@@ -142,9 +138,6 @@ const DRAW_TOOLS: readonly Tool[] = [
   "polygon",
 ];
 const TEXT_TOOLS: readonly Tool[] = ["text", "callout"];
-
-/** Left-column mode: groups stack with horizontal dividers, buttons sit two to a row, popovers open rightwards. */
-const VerticalContext = React.createContext(false);
 
 /** One icon button with a tooltip naming it; pressed toggles use the filled variant. */
 function IconButton({
@@ -199,7 +192,6 @@ function PopoverButton({
   /** A function receives `close`, for items that are one-shot actions. */
   children: React.ReactNode | ((close: () => void) => React.ReactNode);
 }) {
-  const vertical = React.useContext(VerticalContext);
   const [open, setOpen] = React.useState(false);
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -223,8 +215,8 @@ function PopoverButton({
             : "flex w-auto max-w-64 flex-wrap items-center gap-1.5"
         }
         aria-label={label}
-        side={vertical ? "right" : "bottom"}
-        align={vertical ? "start" : "center"}
+        side="bottom"
+        align="center"
       >
         {typeof children === "function"
           ? children(() => setOpen(false))
@@ -244,23 +236,15 @@ function Group({
   divider?: boolean;
   children: React.ReactNode;
 }) {
-  const vertical = React.useContext(VerticalContext);
   return (
     <>
-      {divider &&
-        (vertical ? (
-          <Separator />
-        ) : (
-          <Separator orientation="vertical" className="hidden h-6 sm:block" />
-        ))}
+      {divider && (
+        <Separator orientation="vertical" className="hidden h-6 sm:block" />
+      )}
       <div
         role="group"
         aria-label={label}
-        className={
-          vertical
-            ? "grid grid-cols-2 items-center justify-items-start gap-1"
-            : "flex flex-wrap items-center gap-1"
-        }
+        className={"flex flex-wrap items-center gap-1"}
       >
         {children}
       </div>
@@ -928,11 +912,7 @@ export function Toolbar(p: ToolbarProps) {
       />
     </Group>
   );
-  const side = p.vertical && p.part === "side";
-  const showTop = !p.vertical || p.part === "top";
-  const showSide = !p.vertical || p.part === "side";
   if (p.readOnly) {
-    if (!showTop) return null;
     return (
       <TooltipProvider>
         <div role="toolbar" aria-label="Annotation tools" className="flex">
@@ -946,225 +926,210 @@ export function Toolbar(p: ToolbarProps) {
     const ToolIcon = TOOL_ICON[activeTool];
     return (
       <TooltipProvider>
-        <VerticalContext.Provider value={false}>
-          <div className="space-y-1">
-            <div
-              role="toolbar"
-              aria-label="Annotation tools"
-              className="flex flex-nowrap items-center justify-between gap-1"
+        <div className="space-y-1">
+          <div
+            role="toolbar"
+            aria-label="Annotation tools"
+            className="flex flex-nowrap items-center justify-between gap-1"
+            // Same width in one-view and all-views mode; a phone card is about this wide anyway.
+            style={{ maxWidth: 320 }}
+          >
+            <PopoverButton
+              label="Drawing tools"
+              trigger={
+                p.stamp ? <ActiveStampIcon stamp={p.stamp} /> : <ToolIcon />
+              }
             >
-              <PopoverButton
-                label="Drawing tools"
-                trigger={
-                  p.stamp ? <ActiveStampIcon stamp={p.stamp} /> : <ToolIcon />
-                }
-              >
-                {(close) => (
-                  <ToolList
-                    tool={p.tool}
-                    stamp={p.stamp}
-                    eyeView={p.eyeView}
-                    onTool={p.onTool}
-                    onStamp={p.onStamp}
-                    close={close}
-                  />
-                )}
-              </PopoverButton>
-              {/* Seven fixed buttons fit CARE's narrow form card; colour and redo live in More. */}
-              <IconButton
-                icon={Undo2}
-                label="Undo"
-                disabled={!p.canUndo}
-                onClick={p.onUndo}
-              />
-              <IconButton
-                icon={p.viewLocked ? Lock : LockOpen}
-                label="Lock view (no zoom or pan)"
-                pressed={p.viewLocked}
-                onClick={p.onToggleViewLock}
-              />
-              <IconButton
-                icon={Move}
-                label="Move selected mark"
-                pressed={p.moveMode}
-                disabled={!p.markSelected}
-                onClick={p.onToggleMove}
-              />
-              {finishCancel}
-              <PopoverButton
-                label="More tools"
-                scroll
-                trigger={<MoreHorizontal />}
-              >
-                {(close) => (
-                  <>
-                    <Section label="Colour" disabled={!drawing}>
-                      {colourChoices}
-                    </Section>
-                    <Section label="History">
-                      <IconButton
-                        icon={Redo2}
-                        label="Redo"
-                        disabled={!p.canRedo}
-                        onClick={p.onRedo}
-                      />
-                    </Section>
-                    <Section label="Pen width" disabled={!stroked}>
-                      {widthChoices}
-                    </Section>
-                    <Section label="Line style" disabled={!stroked}>
-                      {styleChoices}
-                    </Section>
-                    <Section label="Corner shape" disabled={!stroked}>
-                      {cornerChoices}
-                    </Section>
-                    <Section label="Fill pattern" disabled={!fillable}>
-                      {fillChoices}
-                    </Section>
-                    <Section label="Text size" disabled={!usesText}>
-                      {sizeChoices}
-                    </Section>
-                    <Section label="View and canvas">
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        onClick={() => {
-                          p.onZoom("fit");
-                          close();
-                        }}
-                      >
-                        <Scan />
-                        Fit to view
-                      </Button>
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant={optionButton(p.showMarkers)}
-                        aria-pressed={p.showMarkers}
-                        onClick={p.onToggleMarkers}
-                      >
-                        <ListOrdered />
-                        Number markers
-                      </Button>
-                    </Section>
-                    <ClearButton
-                      inline
-                      disabled={!p.canClear}
-                      count={p.markCount}
-                      view={p.viewName}
-                      onClear={p.onClear}
-                      onDone={close}
+              {(close) => (
+                <ToolList
+                  tool={p.tool}
+                  stamp={p.stamp}
+                  eyeView={p.eyeView}
+                  onTool={p.onTool}
+                  onStamp={p.onStamp}
+                  close={close}
+                />
+              )}
+            </PopoverButton>
+            {/* Seven fixed buttons fit CARE's narrow form card; colour and redo live in More. */}
+            <IconButton
+              icon={Undo2}
+              label="Undo"
+              disabled={!p.canUndo}
+              onClick={p.onUndo}
+            />
+            <IconButton
+              icon={p.viewLocked ? Lock : LockOpen}
+              label="Lock view (no zoom or pan)"
+              pressed={p.viewLocked}
+              onClick={p.onToggleViewLock}
+            />
+            <IconButton
+              icon={Move}
+              label="Move selected mark"
+              pressed={p.moveMode}
+              disabled={!p.markSelected}
+              onClick={p.onToggleMove}
+            />
+            {finishCancel}
+            <PopoverButton
+              label="More tools"
+              scroll
+              trigger={<MoreHorizontal />}
+            >
+              {(close) => (
+                <>
+                  <Section label="Colour" disabled={!drawing}>
+                    {colourChoices}
+                  </Section>
+                  <Section label="History">
+                    <IconButton
+                      icon={Redo2}
+                      label="Redo"
+                      disabled={!p.canRedo}
+                      onClick={p.onRedo}
                     />
-                  </>
-                )}
-              </PopoverButton>
-            </div>
-            {usesText && (
-              <TextField value={p.textContent} onChange={p.onText} />
-            )}
+                  </Section>
+                  <Section label="Pen width" disabled={!stroked}>
+                    {widthChoices}
+                  </Section>
+                  <Section label="Line style" disabled={!stroked}>
+                    {styleChoices}
+                  </Section>
+                  <Section label="Corner shape" disabled={!stroked}>
+                    {cornerChoices}
+                  </Section>
+                  <Section label="Fill pattern" disabled={!fillable}>
+                    {fillChoices}
+                  </Section>
+                  <Section label="Text size" disabled={!usesText}>
+                    {sizeChoices}
+                  </Section>
+                  <Section label="View and canvas">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => {
+                        p.onZoom("fit");
+                        close();
+                      }}
+                    >
+                      <Scan />
+                      Fit to view
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant={optionButton(p.showMarkers)}
+                      aria-pressed={p.showMarkers}
+                      onClick={p.onToggleMarkers}
+                    >
+                      <ListOrdered />
+                      Number markers
+                    </Button>
+                  </Section>
+                  <ClearButton
+                    inline
+                    disabled={!p.canClear}
+                    count={p.markCount}
+                    view={p.viewName}
+                    onClear={p.onClear}
+                    onDone={close}
+                  />
+                </>
+              )}
+            </PopoverButton>
           </div>
-        </VerticalContext.Provider>
+          {usesText && <TextField value={p.textContent} onChange={p.onText} />}
+        </div>
       </TooltipProvider>
     );
   }
   return (
     <TooltipProvider>
-      <VerticalContext.Provider value={side}>
-        <div className="space-y-1">
-          <div
-            className={
-              side ? "space-y-1" : "flex flex-wrap items-center gap-x-2 gap-y-1"
-            }
-            role="toolbar"
-            aria-label="Annotation tools"
-          >
-            {showTop && view}
-            {showSide && (
-              <>
-                <Group label="Draw tools" divider={!p.vertical}>
-                  {DRAW_TOOLS.map(toolButton)}
-                  <PopoverButton
-                    label="Stamp"
-                    trigger={<ActiveStampIcon stamp={p.stamp} />}
-                  >
-                    <StampList
-                      stamp={p.stamp}
-                      eyeView={p.eyeView}
-                      onStamp={p.onStamp}
-                    />
-                  </PopoverButton>
-                  {finishCancel}
-                </Group>
-                <Group label="Text">
-                  {TEXT_TOOLS.map(toolButton)}
-                  <PopoverButton
-                    label="Text size"
-                    disabled={!usesText}
-                    trigger={<ALargeSmall />}
-                  >
-                    {sizeChoices}
-                  </PopoverButton>
-                </Group>
-                <Group label="Outline and fill">
-                  {colourPopover}
-                  <PopoverButton
-                    label="Pen width"
-                    disabled={!stroked}
-                    trigger={
-                      <LinePreview
-                        style="solid"
-                        width={Math.min(p.pen.width, 6)}
-                      />
-                    }
-                  >
-                    {widthChoices}
-                  </PopoverButton>
-                  <PopoverButton
-                    label="Line style"
-                    disabled={!stroked}
-                    trigger={<LinePreview style={strokeStyle} width={2} />}
-                  >
-                    {styleChoices}
-                  </PopoverButton>
-                  <PopoverButton
-                    label="Corner shape"
-                    disabled={!stroked}
-                    trigger={
-                      corner === "sharp" ? <Square /> : <SquareRoundCorner />
-                    }
-                  >
-                    {cornerChoices}
-                  </PopoverButton>
-                  <PopoverButton
-                    label="Fill pattern"
-                    disabled={!fillable}
-                    trigger={
-                      <FillPreview pattern={fillPattern} color={fillColour} />
-                    }
-                  >
-                    {fillChoices}
-                  </PopoverButton>
-                </Group>
-              </>
-            )}
-            {showTop && (
-              <Group label="History">
-                {historyButtons}
-                <ClearButton
-                  disabled={!p.canClear}
-                  count={p.markCount}
-                  view={p.viewName}
-                  onClear={p.onClear}
+      <div className="space-y-1">
+        <div
+          className={"flex flex-wrap items-center gap-x-2 gap-y-1"}
+          role="toolbar"
+          aria-label="Annotation tools"
+        >
+          {view}
+          <>
+            <Group label="Draw tools">
+              {DRAW_TOOLS.map(toolButton)}
+              <PopoverButton
+                label="Stamp"
+                trigger={<ActiveStampIcon stamp={p.stamp} />}
+              >
+                <StampList
+                  stamp={p.stamp}
+                  eyeView={p.eyeView}
+                  onStamp={p.onStamp}
                 />
-              </Group>
-            )}
-          </div>
-          {usesText && !p.vertical && (
-            <TextField value={p.textContent} onChange={p.onText} />
-          )}
+              </PopoverButton>
+              {finishCancel}
+            </Group>
+            <Group label="Text">
+              {TEXT_TOOLS.map(toolButton)}
+              <PopoverButton
+                label="Text size"
+                disabled={!usesText}
+                trigger={<ALargeSmall />}
+              >
+                {sizeChoices}
+              </PopoverButton>
+            </Group>
+            <Group label="Outline and fill">
+              {colourPopover}
+              <PopoverButton
+                label="Pen width"
+                disabled={!stroked}
+                trigger={
+                  <LinePreview style="solid" width={Math.min(p.pen.width, 6)} />
+                }
+              >
+                {widthChoices}
+              </PopoverButton>
+              <PopoverButton
+                label="Line style"
+                disabled={!stroked}
+                trigger={<LinePreview style={strokeStyle} width={2} />}
+              >
+                {styleChoices}
+              </PopoverButton>
+              <PopoverButton
+                label="Corner shape"
+                disabled={!stroked}
+                trigger={
+                  corner === "sharp" ? <Square /> : <SquareRoundCorner />
+                }
+              >
+                {cornerChoices}
+              </PopoverButton>
+              <PopoverButton
+                label="Fill pattern"
+                disabled={!fillable}
+                trigger={
+                  <FillPreview pattern={fillPattern} color={fillColour} />
+                }
+              >
+                {fillChoices}
+              </PopoverButton>
+            </Group>
+          </>
+          <Group label="History">
+            {historyButtons}
+            <ClearButton
+              disabled={!p.canClear}
+              count={p.markCount}
+              view={p.viewName}
+              onClear={p.onClear}
+            />
+          </Group>
         </div>
-      </VerticalContext.Provider>
+        {usesText && <TextField value={p.textContent} onChange={p.onText} />}
+      </div>
     </TooltipProvider>
   );
 }

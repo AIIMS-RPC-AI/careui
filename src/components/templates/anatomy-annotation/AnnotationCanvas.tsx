@@ -42,7 +42,7 @@ import {
 } from "./model";
 import { layoutMode, phoneTool, type LayoutMode } from "./phone";
 import { SYMBOL_SETS } from "./symbolData";
-import { TextField, Toolbar, type ToolbarProps } from "./Toolbar";
+import { Toolbar, type ToolbarProps } from "./Toolbar";
 import { TEMPLATE_AREA } from "./templateAreas";
 import { AREA_LABEL, TEMPLATE_LABEL } from "./labels";
 import { loadOutlineUri } from "./svgLoader";
@@ -117,8 +117,8 @@ export function AnnotationCanvas({
   const [overlayFs, setOverlayFs] = useState(false);
   const fullscreen = nativeFs || overlayFs;
   const [mode, setMode] = useState<LayoutMode>("narrow");
-  const wide = mode === "wide";
-  const phone = mode === "phone" && !readOnly;
+  // The compact phone toolbar is used at every width; `mode` still sizes the header and spacing.
+  const phone = !readOnly;
   // The phone bar has no select, pan or lock: a drawing tool is always active.
   const tool = phone ? phoneTool(toolState) : toolState;
   const locked = phone ? false : lockedState;
@@ -199,7 +199,7 @@ export function AnnotationCanvas({
   }, []);
   useEffect(() => {
     activeChip.current?.scrollIntoView({ block: "nearest", inline: "nearest" });
-  }, [active?.id, wide]);
+  }, [active?.id]);
 
   const store = (
     ids: readonly string[],
@@ -290,8 +290,7 @@ export function AnnotationCanvas({
     ({ od: "OD", os: "OS", right: "R", left: "L" })[side];
   const tabLabel = (v: AnatomyView) => `${label(v)} (${layersOf(v.id).length})`;
 
-  const toolbar: Omit<ToolbarProps, "part"> = {
-    vertical: wide,
+  const toolbar: ToolbarProps = {
     readOnly,
     tool,
     stamp,
@@ -328,7 +327,6 @@ export function AnnotationCanvas({
     viewName: label(active),
     markCount: activeLayers.length,
   };
-  const usesText = tool === "text" || tool === "callout";
   const partner = partnerOf(active.id);
   const pair =
     partner && !enabledState.includes(partner.id)
@@ -347,6 +345,37 @@ export function AnnotationCanvas({
       ?.querySelector(`[data-view-id="${id}"]`)
       ?.scrollIntoView({ block: "nearest", behavior: "smooth" });
   };
+
+  // Numbered view chips: in the header beside Add view, or on their own row on phones.
+  const chips = (
+    <div
+      role="group"
+      aria-label="Views"
+      className="flex min-w-0 items-center gap-1 overflow-x-auto"
+      style={{ whiteSpace: "nowrap" }}
+    >
+      {shown.map((v, i) => {
+        const isActive = v.id === active.id;
+        const full = tabLabel(v);
+        return (
+          <Button
+            key={v.id}
+            ref={isActive ? activeChip : undefined}
+            type="button"
+            size="sm"
+            variant={isActive ? "default" : "outline"}
+            className="shrink-0"
+            aria-pressed={isActive}
+            title={full}
+            aria-label={full}
+            onClick={() => setActiveId(v.id)}
+          >
+            {i + 1}
+          </Button>
+        );
+      })}
+    </div>
+  );
 
   // Read mode with all views: each view lists its own marks under its image.
   const listPerView = readOnly && layout === 2;
@@ -417,13 +446,14 @@ export function AnnotationCanvas({
             </ToggleGroupItem>
           </ToggleGroup>
         }
-        <div className="flex items-center gap-2">
+        <div className="flex min-w-0 items-center gap-2">
+          {mode !== "phone" && chips}
           {!readOnly && (
             <ViewPicker
               enabled={enabledState}
               pickable={pickable}
               onPick={addView}
-              compact={phone}
+              compact={mode === "phone"}
             />
           )}
           {/* Quick-add the other side of the active view (OD↔OS, right↔left). */}
@@ -452,50 +482,9 @@ export function AnnotationCanvas({
           </Button>
         </div>
       </div>
-      {wide && <Toolbar {...toolbar} part="top" />}
-      <div className={wide ? "flex items-start gap-3" : "space-y-2"}>
-        <div
-          className={wide ? "sticky w-23 shrink-0" : undefined}
-          style={wide ? { top: fullscreen ? 48 : 0 } : undefined}
-        >
-          {wide && !readOnly && <Toolbar {...toolbar} part="side" />}
-        </div>
-        <div className="min-w-0 flex-1 space-y-2">
-          {wide && !readOnly && usesText && (
-            <TextField value={textContent} onChange={setTextContent} />
-          )}
-          <div
-            role="group"
-            aria-label="Views"
-            className="flex flex-wrap items-center gap-1"
-          >
-            {/* Chips keep ≥16rem; on narrow cards the action buttons wrap below instead of squeezing them. */}
-            <div
-              className="flex items-center gap-1 overflow-x-auto whitespace-nowrap"
-              style={{ flex: "1 1 16rem", minWidth: 0 }}
-            >
-              {shown.map((v, i) => {
-                const isActive = v.id === active.id;
-                const full = tabLabel(v);
-                return (
-                  <Button
-                    key={v.id}
-                    ref={isActive ? activeChip : undefined}
-                    type="button"
-                    size="sm"
-                    variant={isActive ? "default" : "outline"}
-                    className="shrink-0"
-                    aria-pressed={isActive}
-                    title={full}
-                    aria-label={full}
-                    onClick={() => setActiveId(v.id)}
-                  >
-                    {i + 1}
-                  </Button>
-                );
-              })}
-            </div>
-          </div>
+      <div className="space-y-2">
+        <div className="min-w-0 space-y-2">
+          {mode === "phone" && chips}
           <div
             className="grid gap-4"
             style={{
@@ -507,9 +496,18 @@ export function AnnotationCanvas({
               const keep = layersOf(v.id).length > 0 || enabledState.length < 2;
               return (
                 <div key={v.id} data-view-id={v.id}>
-                  {/* Narrow and phone: the toolbar sits right above the view it acts on. */}
-                  {!wide && v.id === active.id && (
-                    <div className="mb-2">
+                  {/* The toolbar sits right above the active view. Side by side, the other views get an
+                      invisible copy of the same height so the images stay level. */}
+                  {(v.id === active.id || mode !== "phone") && (
+                    <div
+                      className="mb-2"
+                      style={
+                        v.id === active.id
+                          ? undefined
+                          : { visibility: "hidden" }
+                      }
+                      aria-hidden={v.id !== active.id || undefined}
+                    >
                       <Toolbar {...toolbar} />
                     </div>
                   )}
