@@ -1,0 +1,20 @@
+{
+  "name": "number-stepper",
+  "type": "registry:ui",
+  "dependencies": [
+    "@base-ui/react",
+    "lucide-react"
+  ],
+  "registryDependencies": [
+    "https://careui.ohc.network/registry/care-ui/button/button.json",
+    "https://careui.ohc.network/registry/care-ui/input-group/input-group.json"
+  ],
+  "files": [
+    {
+      "path": "registry/care-ui/number-stepper/number-stepper.tsx",
+      "content": "/**\n * @name number-stepper\n * @description An integer or decimal number with − and + buttons, built on Base UI's NumberField. Arrow keys and the buttons step by `step` and stop at min/max; a typed value outside the range is kept and flagged, never changed. Decimals are limited by `decimals` (0 = integer).\n * @dependencies @base-ui/react lucide-react\n * @type registry:ui\n */\n\"use client\";\n\nimport * as React from \"react\";\nimport { NumberField } from \"@base-ui/react/number-field\";\nimport { MinusIcon, PlusIcon } from \"lucide-react\";\n\nimport { cn } from \"@/lib/utils\";\nimport { Button } from \"@/components/ui/button\";\nimport { InputGroup } from \"@/components/ui/input-group\";\n\ntype NumberStepperProps = {\n  value?: number | null;\n  defaultValue?: number | null;\n  onValueChange?: (value: number | null) => void;\n  /** Most digits after the decimal point; 0 (default) makes it an integer stepper. */\n  decimals?: number;\n  /** Amount each press or arrow key moves. Default: 1 for integers, otherwise 1 in the last decimal place. */\n  step?: number;\n  /** Buttons and arrow keys stop here; a typed value outside is flagged (aria-invalid) but kept. */\n  min?: number;\n  max?: number;\n  placeholder?: string;\n  disabled?: boolean;\n  readOnly?: boolean;\n  required?: boolean;\n  name?: string;\n  className?: string;\n  id?: string;\n  \"aria-label\"?: string;\n};\n\nfunction NumberStepper({\n  value,\n  defaultValue,\n  onValueChange,\n  decimals = 0,\n  step = decimals > 0 ? 10 ** -decimals : 1,\n  min,\n  max,\n  placeholder,\n  disabled,\n  readOnly,\n  required,\n  name,\n  className,\n  id,\n  \"aria-label\": ariaLabel,\n}: NumberStepperProps) {\n  const [shown, setShown] = React.useState(value ?? defaultValue ?? null);\n  const current = value !== undefined ? value : shown;\n  const outOfRange =\n    current !== null &&\n    ((min !== undefined && current < min) ||\n      (max !== undefined && current > max));\n\n  return (\n    <NumberField.Root\n      id={id}\n      name={name}\n      value={value}\n      defaultValue={defaultValue ?? undefined}\n      onValueChange={(next) => {\n        setShown(next);\n        onValueChange?.(next);\n      }}\n      min={min}\n      max={max}\n      step={step}\n      allowOutOfRange\n      format={{ maximumFractionDigits: decimals, useGrouping: false }}\n      disabled={disabled}\n      readOnly={readOnly}\n      required={required}\n      data-slot=\"number-stepper\"\n      className={cn(\"w-full\", className)}\n    >\n      <NumberField.Group render={<InputGroup />} className=\"px-1\">\n        <NumberField.Decrement\n          render={<Button type=\"button\" variant=\"ghost\" size=\"icon-sm\" />}\n          aria-label=\"Decrease\"\n        >\n          <MinusIcon />\n        </NumberField.Decrement>\n        <NumberField.Input\n          data-slot=\"input-group-control\"\n          placeholder={placeholder}\n          aria-label={ariaLabel}\n          aria-invalid={outOfRange || undefined}\n          className=\"h-full w-0 min-w-[4ch] flex-1 border-0 bg-transparent p-0 text-center tabular-nums shadow-none outline-none focus:ring-0 disabled:cursor-not-allowed\"\n        />\n        <NumberField.Increment\n          render={<Button type=\"button\" variant=\"ghost\" size=\"icon-sm\" />}\n          aria-label=\"Increase\"\n        >\n          <PlusIcon />\n        </NumberField.Increment>\n      </NumberField.Group>\n    </NumberField.Root>\n  );\n}\n\nexport { NumberStepper };\nexport type { NumberStepperProps };\n",
+      "type": "registry:component",
+      "target": "components/careui/number-stepper.tsx"
+    }
+  ]
+}

@@ -131,6 +131,17 @@ const componentLoaders: Record<
   skeleton: () =>
     import("./skeleton").then((m) => ({ default: m.skeletonDoc })),
   slider: () => import("./slider").then((m) => ({ default: m.sliderDoc })),
+  "partial-date-input": () =>
+    import("./partial-date-input").then((m) => ({
+      default: m.partialDateInputDoc,
+    })),
+  "number-stepper": () =>
+    import("./number-stepper").then((m) => ({ default: m.numberStepperDoc })),
+  vas: () => import("./vas").then((m) => ({ default: m.vasDoc })),
+  "paired-joint-input": () =>
+    import("./paired-joint-input").then((m) => ({
+      default: m.pairedJointInputDoc,
+    })),
   sonner: () => import("./sonner").then((m) => ({ default: m.sonnerDoc })),
   spinner: () => import("./spinner").then((m) => ({ default: m.spinnerDoc })),
   toast: () => import("./toast").then((m) => ({ default: m.toastDoc })),

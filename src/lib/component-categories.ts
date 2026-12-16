@@ -101,6 +101,10 @@ export const componentCategories: Record<string, AtomicLevel> = {
   "toggle-group": "molecule",
   tooltip: "molecule",
   "tree-select": "molecule",
+  "partial-date-input": "molecule",
+  "number-stepper": "molecule",
+  vas: "molecule",
+  "paired-joint-input": "molecule",
 
   // Organisms
   accordion: "organism",

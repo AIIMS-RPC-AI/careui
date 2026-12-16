@@ -278,6 +278,29 @@ const componentMetadata: Record<
       "An input where the user selects a value from within a given range.",
     examples: 1,
   },
+  "partial-date-input": {
+    name: "Partial Date Input",
+    description:
+      "A date at the precision known: full date, month and year, or year only.",
+    examples: 2,
+  },
+  "number-stepper": {
+    name: "Number Stepper",
+    description: "An integer or decimal number with − and + buttons.",
+    examples: 2,
+  },
+  "paired-joint-input": {
+    name: "Paired Joint Input",
+    description:
+      "Two numbers typed as one reading, like blood pressure 120 / 80.",
+    examples: 0,
+  },
+  vas: {
+    name: "VAS",
+    description:
+      "Visual analogue scale on Slider with ticks and anchors; starts unmarked.",
+    examples: 3,
+  },
   sonner: {
     name: "Sonner",
     description: "An opinionated toast component for React.",

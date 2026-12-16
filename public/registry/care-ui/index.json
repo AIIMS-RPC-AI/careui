@@ -1,5 +1,15 @@
 [
   {
+    "name": "vas",
+    "type": "registry:ui",
+    "dependencies": [
+      "none"
+    ],
+    "files": [
+      "registry/care-ui/vas/vas.tsx"
+    ]
+  },
+  {
     "name": "unicode-spinner",
     "type": "registry:ui",
     "dependencies": [
@@ -229,6 +239,16 @@
     ]
   },
   {
+    "name": "segmented-input",
+    "type": "registry:ui",
+    "dependencies": [
+      "none"
+    ],
+    "files": [
+      "registry/care-ui/segmented-input/segmented-input.tsx"
+    ]
+  },
+  {
     "name": "scroll-area",
     "type": "registry:ui",
     "dependencies": [
@@ -312,6 +332,26 @@
     ]
   },
   {
+    "name": "partial-date-input",
+    "type": "registry:ui",
+    "dependencies": [
+      "date-fns"
+    ],
+    "files": [
+      "registry/care-ui/partial-date-input/partial-date-input.tsx"
+    ]
+  },
+  {
+    "name": "paired-joint-input",
+    "type": "registry:ui",
+    "dependencies": [
+      "none"
+    ],
+    "files": [
+      "registry/care-ui/paired-joint-input/paired-joint-input.tsx"
+    ]
+  },
+  {
     "name": "pagination",
     "type": "registry:ui",
     "dependencies": [
@@ -319,6 +359,17 @@
     ],
     "files": [
       "registry/care-ui/pagination/pagination.tsx"
+    ]
+  },
+  {
+    "name": "number-stepper",
+    "type": "registry:ui",
+    "dependencies": [
+      "@base-ui/react",
+      "lucide-react"
+    ],
+    "files": [
+      "registry/care-ui/number-stepper/number-stepper.tsx"
     ]
   },
   {
